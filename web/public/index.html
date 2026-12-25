@@ -4,85 +4,197 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0d12">
-<title>vocalsep — vocal e instrumental separados</title>
+<meta name="theme-color" content="#17171e">
+<title>Removedor Vocal e Isolamento — vocalsep</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="wrap topbar-inner">
-    <div class="brand">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="2" y="13" width="4" height="6" rx="2"/>
-        <rect x="9" y="8" width="4" height="16" rx="2"/>
-        <rect x="16" y="3" width="4" height="26" rx="2"/>
-        <rect x="23" y="10" width="4" height="12" rx="2"/>
-      </svg>
-      <div class="brand-text">
-        <strong>vocalsep</strong>
-        <span>vocal e instrumental separados, em lote</span>
+<nav class="bar" aria-label="Navegação">
+  <div class="tools">
+    <a href="#top" class="active">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1"/><rect x="8" y="5" width="3" height="14" rx="1"/><rect x="13" y="2" width="3" height="20" rx="1"/><rect x="18" y="8" width="3" height="8" rx="1"/></svg>
+      <span>Removedor</span>
+    </a>
+    <a href="#fila">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z"/></svg>
+      <span>Fila</span>
+      <em class="badge" id="navBatch" hidden>0</em>
+    </a>
+    <a href="#resultados">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <span>Resultados</span>
+      <em class="badge" id="navJobs" hidden>0</em>
+    </a>
+    <a href="#como">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm.1 15.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4zm1.3-3.1c-.9.5-1.1.8-1.1 1.7v.4h-1.9v-.5c0-1.4.4-2.1 1.6-2.8.9-.5 1.4-.9 1.4-1.7 0-.9-.7-1.4-1.7-1.4-1.1 0-1.8.6-1.9 1.7H8.9c.1-2.1 1.5-3.4 3.8-3.4 2.2 0 3.6 1.1 3.6 3 0 1.5-.8 2.4-2.9 3z"/></svg>
+      <span>Como funciona</span>
+    </a>
+  </div>
+  <div class="help">
+    <a href="https://github.com/lippeziny/vocalsep" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 5l-3 14"/></svg>
+      <span>Código</span>
+    </a>
+  </div>
+</nav>
+
+<main class="pages" id="top">
+
+  <section class="page centered hero" id="drop" aria-label="Enviar áudios">
+    <div class="top-menu">
+      <a href="#como">Como funciona</a>
+      <a href="https://github.com/lippeziny/vocalsep" target="_blank" rel="noopener">Código no GitHub</a>
+    </div>
+
+    <h1>Removedor Vocal e Isolamento</h1>
+    <h3>Separe voz, música, baixo, bateria e guitarra com IA — em lote, de graça.</h3>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-vols">
+        <div class="art-vol">
+          <span>Música</span>
+          <i class="art-slider"><b style="width:100%"></b></i>
+          <em>100%</em>
+        </div>
+        <div class="art-vol">
+          <span>Voz</span>
+          <i class="art-slider"><b style="width:100%"></b></i>
+          <em>100%</em>
+        </div>
+      </div>
+      <div class="art-tracks">
+        <canvas id="artMusic" width="1200" height="140"></canvas>
+        <canvas id="artVocal" width="1200" height="140"></canvas>
       </div>
     </div>
-    <div class="net">
-      <span class="pill" id="ip" title="IP de saída usado no próximo job">
-        <i class="dot"></i><span id="ipText">verificando IP…</span>
-      </span>
-      <label class="switch" title="Troca o endpoint WARP antes de cada arquivo">
-        <input id="rotate" type="checkbox" checked>
-        <span class="track"><span class="knob"></span></span>
-        <span class="sw-label">Trocar IP por arquivo</span>
-      </label>
-    </div>
-  </div>
-</header>
 
-<main class="wrap">
-  <section class="dropzone" id="drop" aria-label="Enviar áudios">
-    <input type="file" id="picker" multiple accept="audio/*">
-    <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v2.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
-    </svg>
-    <strong>Arraste seus áudios para cá</strong>
-    <p>ou clique para escolher · MP3, WAV, OGG, M4A, FLAC · até 100 MB e 10 min cada</p>
-    <div class="dz-formats"><span>vocal</span><span>música</span><span>baixo</span><span>bateria</span><span>guitarra</span></div>
+    <input hidden type="file" id="picker" multiple accept=".wav,.mp3,.aac,.ogg,.wma,.flac,.alac,.aiff,audio/*">
+    <button class="upload big" id="pickBtn" type="button">Selecionar arquivo</button>
+    <p class="dropHint">ou arraste seus áudios para cá · MP3, WAV, OGG, M4A, FLAC · até 100 MB e 10 min cada</p>
+
+    <div class="hero-opts">
+      <label class="opt">Separar em
+        <select id="model" aria-label="Modelo de separação">
+          <option value="1">2 faixas — Voz + Música</option>
+          <option value="3">4 faixas — + Baixo, Bateria</option>
+          <option value="4">5 faixas — + Baixo, Bateria, Guitarra</option>
+        </select>
+      </label>
+      <label class="check" title="Troca o endpoint WARP antes de cada arquivo (quando disponível neste servidor)">
+        <input id="rotate" type="checkbox" checked>
+        <span>Trocar IP por arquivo</span>
+      </label>
+      <span class="ip" id="ipWrap" title="IP de saída usado no próximo job">
+        <i></i><span id="ipText">verificando IP…</span>
+      </span>
+    </div>
   </section>
 
-  <section id="batch" class="panel hidden">
-    <div class="panel-head">
-      <div class="panel-title"><h2>Fila de envio</h2><span class="count" id="batchCount"></span></div>
-      <button id="go" class="btn primary">Separar tudo</button>
+  <section class="page narrow hidden" id="fila" aria-label="Fila de envio">
+    <div class="sec-head">
+      <div>
+        <h2>Arquivos na fila</h2>
+        <div class="sec-sub" id="batchCount"></div>
+      </div>
+      <button id="go" class="upload solid" type="button">Separar <span id="goN"></span></button>
     </div>
     <ul id="batchList" class="batch"></ul>
+    <p class="hint">Dá para escolher o modelo por arquivo na lista. Clique em <b>Separar</b> e o servidor envia um por vez, trocando o IP quando o toggle está ligado.</p>
   </section>
 
-  <div class="section-head">
-    <div class="panel-title"><h2>Resultados</h2><span class="count" id="jobCount"></span></div>
-    <div class="zipbar hidden" id="zipbar">
-      <button class="btn ghost small" id="zipVocais">ZIP de todos os vocais</button>
-      <button class="btn ghost small" id="zipMusicas">ZIP de todas as músicas</button>
+  <section class="page narrow hidden" id="resultados" aria-label="Resultados">
+    <div class="sec-head">
+      <div>
+        <h2>Resultados</h2>
+        <div class="sec-sub" id="jobCount"></div>
+      </div>
+      <div class="zipbar hidden" id="zipbar">
+        <button class="mini" id="zipVocais" type="button">ZIP de todos os vocais</button>
+        <button class="mini" id="zipMusicas" type="button">ZIP de todas as músicas</button>
+      </div>
     </div>
-  </div>
-  <section id="jobs" class="jobs" aria-live="polite"></section>
+    <div id="jobs" class="jobs" aria-live="polite"></div>
+  </section>
+
+  <section class="page info" id="como" aria-label="Como funciona">
+    <div class="info-inner">
+      <h2>Como funciona</h2>
+      <div class="steps">
+        <div class="step">
+          <b>1</b>
+          <h4>Escolha os áudios</h4>
+          <p>Selecione um ou vários arquivos, ou arraste para a área inicial. Escolha 2, 4 ou 5 faixas — dá para mudar por arquivo na fila.</p>
+        </div>
+        <div class="step">
+          <b>2</b>
+          <h4>A IA separa</h4>
+          <p>O servidor envia cada música ao vocalremover.org, acompanha o processamento e baixa as faixas: voz, música, baixo, bateria e guitarra.</p>
+        </div>
+        <div class="step">
+          <b>3</b>
+          <h4>Ouça, misture e baixe</h4>
+          <p>Ajuste o volume de cada faixa no player, ouça o mix e salve só a voz, só a música, as faixas soltas, o mix em WAV ou tudo em ZIP.</p>
+        </div>
+      </div>
+      <div class="info-box">
+        <b>Dica:</b> para karaokê, zere o volume de <b>Voz</b> e salve o mix em WAV. Para acapella, zere <b>Música</b>.
+        O limite grátis do site é por IP — quando o WARP está disponível neste servidor, o toggle “Trocar IP por arquivo” troca o IP antes de cada envio.
+      </div>
+    </div>
+  </section>
 
   <footer class="foot">
-    O processamento roda no vocalremover.org; este painel cuida da fila, da troca de IP e do mix.
+    vocalsep · separação processada pelo vocalremover.org · fila, mix e rotação de IP neste servidor
   </footer>
 </main>
 
 <div id="toasts" class="toasts" aria-live="assertive"></div>
 
 <template id="jobTpl">
-  <article class="panel job">
+  <article class="job">
     <div class="job-head">
-      <div class="job-meta">
+      <div class="job-info">
         <h3 class="jname"></h3>
-        <div class="sub"><span class="chip jstatus"></span><span class="jmodel"></span></div>
+        <div class="job-sub">
+          <span class="chip jstatus"></span>
+          <span class="jmodel"></span>
+        </div>
       </div>
-      <div class="job-actions"></div>
+      <div class="job-quick"></div>
     </div>
-    <div class="stems"></div>
-    <details class="logbox"><summary>Ver log</summary><pre class="jlog"></pre></details>
+
+    <div class="job-progress">
+      <div class="progress-bar"><div class="value"></div></div>
+      <div class="jstatustext"></div>
+    </div>
+
+    <div class="player-waveform hidden">
+      <div class="volume"></div>
+      <div class="tracks">
+        <div class="playhead hidden"></div>
+      </div>
+    </div>
+
+    <div class="player-line hidden"></div>
+
+    <div class="player-controls hidden">
+      <div class="player-play">
+        <button class="pbtn" type="button" aria-label="Tocar mix"></button>
+        <span class="ptime">0:00 / 0:00</span>
+      </div>
+      <div class="save-wrap">
+        <button class="white savebtn" type="button">Salvar ▾</button>
+        <div class="save-menu hidden"></div>
+      </div>
+    </div>
+
+    <div class="err hidden"></div>
+
+    <details class="logbox">
+      <summary>Ver log</summary>
+      <pre class="jlog"></pre>
+    </details>
   </article>
 </template>
 
