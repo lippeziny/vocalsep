@@ -1,4 +1,4 @@
-#!/home/kakaroto/vr/.venv/bin/python
+#!/usr/bin/env python3
 """vr — vocalremover.org via CLI, com rotacao de IP (WARP) por job."""
 import argparse, json, os, re, subprocess, sys, time
 from pathlib import Path

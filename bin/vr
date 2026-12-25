@@ -1,0 +1,6 @@
+#!/bin/sh
+# CLI do vocalsep usando o .venv do repo.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+PY_BIN=${VR_PYTHON:-$DIR/.venv/bin/python}
+[ -x "$PY_BIN" ] || { echo "deps ausentes: rode 'npm install' na raiz do vocalsep" >&2; exit 1; }
+exec "$PY_BIN" "$DIR/vr.py" "$@"

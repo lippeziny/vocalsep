@@ -28,30 +28,37 @@ O limite grátis é por IP (1 trabalho por dia). O `vr` contorna trocando o endp
 
 ## Instalação
 
-Precisa de Python 3.10+ e Node.js 20+ (o painel usa só APIs nativas do Node).
+Precisa de Node.js 20+ e Python 3.10+ (com `venv`). O resto o npm resolve:
+
+```sh
+npm install        # cria .venv e instala curl_cffi + websocket-client (postinstall)
+npm start          # http://127.0.0.1:8765
+```
+
+O `npm install` e idempotente: se o `.venv` ja existe com as libs, nao faz nada. Para apontar outro Python: `PYTHON=/caminho/python3 npm install`. Para trocar o interpretador em runtime: `VR_PYTHON=/caminho/python npm start`.
+
+Parar o painel: `kill $(cat web/server.pid)` (quando aberto via `./web/start.sh`) ou `Ctrl+C`.
+
+Alternativa sem npm:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install curl_cffi websocket-client
-
-# opcional: atalho da CLI
-ln -s "$PWD/vr.py" ~/.local/bin/vr
-
-# painel web
-./web/start.sh            # http://127.0.0.1:8765
+.venv/bin/pip install -r requirements.txt
+./web/start.sh      # sobe em background e grava web/server.pid
 ```
 
-Variáveis de ambiente: `PORT` (padrão `8765`), `NODE` (binário do node), `VR_PYTHON` (interpretador do venv), `https_proxy` (proxy do WARP, padrão `http://127.0.0.1:40000`).
+Variaveis de ambiente: `PORT` (padrao `8765`), `NODE` (binario do node), `VR_PYTHON` (interpretador do venv), `https_proxy` (proxy do WARP, padrao `http://127.0.0.1:40000`).
 
-A rotação usa um `warp-cli` compatível em `~/.local/bin/warp-cli` com os subcomandos `registration new` e `connect` (por exemplo o conjunto `wgcf` + `wireproxy`). Sem ele, use `--no-rotate` / desligue o toggle "Trocar IP por arquivo".
+A rotacao usa um `warp-cli` compativel em `~/.local/bin/warp-cli` com os subcomandos `registration new` e `connect` (por exemplo o conjunto `wgcf` + `wireproxy`). Sem ele, use `--no-rotate` / desligue o toggle "Trocar IP por arquivo".
 
 ## Uso da CLI
 
 ```sh
-vr ip
-vr rotate
-vr separate song.mp3 --model 3 --out ~/stems
-vr separate song.mp3 --no-rotate --wav
+npm run vr -- ip
+npm run vr -- rotate
+npm run vr -- separate song.mp3 --model 3 --out ~/stems
+npm run vr -- separate song.mp3 --no-rotate --wav
+# ou direto: ./bin/vr separate song.mp3
 ```
 
 Stems saem em `out/<nome>_vocal.mp3`, `out/<nome>_music.mp3` etc. Com `--wav`, `.wav`.

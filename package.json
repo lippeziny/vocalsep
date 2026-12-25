@@ -1,0 +1,16 @@
+{
+  "name": "vocalsep",
+  "version": "1.1.0",
+  "private": true,
+  "description": "CLI e painel web para separar vocais/instrumentais do vocalremover.org, em lote, com mix WAV e rotacao de IP via WARP",
+  "license": "MIT",
+  "author": "lippeziny",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "postinstall": "node scripts/setup.js",
+    "start": "node web/server.js",
+    "vr": "bin/vr"
+  }
+}

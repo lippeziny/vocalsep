@@ -1,4 +1,4 @@
-#!/home/kakaroto/.local/bin/node
+#!/usr/bin/env node
 // vocalsep web — interface local para vocalremover.org (rotacao de IP por job)
 // uso: node /home/kakaroto/vr/web/server.js   ->  http://127.0.0.1:8765
 'use strict';
@@ -7,6 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { spawn } = require('child_process');
 
 const ROOT = __dirname;
@@ -15,9 +16,18 @@ const DATA = path.join(ROOT, 'data');
 const UP = path.join(DATA, 'uploads');
 const JOBS = path.join(DATA, 'jobs');
 const TMP = path.join(DATA, 'tmp');
-const PY = process.env.VR_PYTHON || path.join(ROOT, '..', '.venv', 'bin', 'python');
+function findPython() {
+  const cands = [
+    process.env.VR_PYTHON,
+    path.join(ROOT, '..', '.venv', 'bin', 'python'),
+    path.join(ROOT, '..', '.venv', 'bin', 'python3'),
+    path.join(ROOT, '..', '.venv', 'Scripts', 'python.exe'),
+  ].filter(Boolean);
+  for (const c of cands) { try { if (fs.existsSync(c)) return c; } catch (_) {} }
+  return 'python3';
+}
+const PY = findPython();
 const WORKER = path.join(ROOT, 'worker.py');
-const SEVENZ = process.env.SEVENZ || '7z';
 const PORT = Number(process.env.PORT || 8765);
 const MAX_UPLOAD = 100 * 1024 * 1024; // limite do site
 const STEMS = ['vocal', 'music', 'bass', 'drums', 'guitar'];
@@ -143,6 +153,77 @@ function serveFile(res, filePath, opts = {}) {
   fs.createReadStream(filePath).pipe(res);
 }
 
+
+// --- mini zip writer (deflate, UTF-8) para nao depender de 7z ---
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function makeZip(files) {
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const f of files) {
+    const nameBuf = Buffer.from(f.name, 'utf8');
+    const crc = crc32(f.data);
+    const comp = zlib.deflateRawSync(f.data, { level: 6 });
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0x21, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(comp.length, 18);
+    local.writeUInt32LE(f.data.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    parts.push(local, nameBuf, comp);
+    const cen = Buffer.alloc(46);
+    cen.writeUInt32LE(0x02014b50, 0);
+    cen.writeUInt16LE(20, 4);
+    cen.writeUInt16LE(20, 6);
+    cen.writeUInt16LE(0x0800, 8);
+    cen.writeUInt16LE(8, 10);
+    cen.writeUInt16LE(0, 12);
+    cen.writeUInt16LE(0x21, 14);
+    cen.writeUInt32LE(crc, 16);
+    cen.writeUInt32LE(comp.length, 20);
+    cen.writeUInt32LE(f.data.length, 24);
+    cen.writeUInt16LE(nameBuf.length, 28);
+    cen.writeUInt16LE(0, 30);
+    cen.writeUInt16LE(0, 32);
+    cen.writeUInt16LE(0, 34);
+    cen.writeUInt16LE(0, 36);
+    cen.writeUInt32LE(0, 38);
+    cen.writeUInt32LE(offset, 42);
+    central.push(cen, nameBuf);
+    offset += local.length + nameBuf.length + comp.length;
+  }
+  const centralBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(centralBuf.length, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+  return Buffer.concat([...parts, centralBuf, end]);
+}
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.zip': 'application/zip' };
 
 const server = http.createServer((req, res) => {
@@ -253,9 +334,6 @@ const server = http.createServer((req, res) => {
       try { b = JSON.parse(body.toString()); } catch (_) { return json(res, 400, { error: 'json invalido' }); }
       const items = Array.isArray(b.items) ? b.items : [];
       if (!items.length) return json(res, 400, { error: 'nada para zipar' });
-      const zid = crypto.randomUUID();
-      const stage = path.join(TMP, zid);
-      fs.mkdirSync(stage, { recursive: true });
       const files = [];
       for (const it of items) {
         const job = jobs.get(it.jobId);
@@ -263,21 +341,16 @@ const server = http.createServer((req, res) => {
         const file = sanitizeName(it.file);
         const src = path.join(job.dir, file);
         if (!fs.existsSync(src)) continue;
-        const dst = path.join(stage, file);
-        fs.copyFileSync(src, dst);
-        files.push(file);
+        files.push({ name: file, data: fs.readFileSync(src) });
       }
-      if (!files.length) { fs.rmSync(stage, { recursive: true, force: true }); return json(res, 400, { error: 'arquivos nao encontrados' }); }
+      if (!files.length) return json(res, 400, { error: 'arquivos nao encontrados' });
       const zname = sanitizeName(b.name || 'stems') + '.zip';
-      const zpath = path.join(TMP, zname);
-      try { fs.rmSync(zpath, { force: true }); } catch (_) {}
-      const z = spawn(SEVENZ, ['a', '-tzip', '-mx=1', zpath, ...files], { cwd: stage });
-      z.on('close', (code) => {
-        fs.rmSync(stage, { recursive: true, force: true });
-        if (code !== 0 || !fs.existsSync(zpath)) return json(res, 500, { error: 'falha ao zipar' });
-        json(res, 200, { url: `/api/zipfile/${encodeURIComponent(zname)}` });
-      });
-      return;
+      try {
+        fs.writeFileSync(path.join(TMP, zname), makeZip(files));
+      } catch (e) {
+        return json(res, 500, { error: 'falha ao zipar: ' + e.message });
+      }
+      return json(res, 200, { url: `/api/zipfile/${encodeURIComponent(zname)}` });
     });
   }
 
