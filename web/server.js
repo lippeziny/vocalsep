@@ -49,7 +49,10 @@ function json(res, code, obj) {
 }
 
 function sanitizeName(name) {
-  return path.basename(String(name || 'audio')).replace(/[^\w.\-() ]+/g, '_').slice(0, 120) || 'audio';
+  const clean = path.basename(String(name || 'audio')).replace(/[^\w.\-() ]+/g, '_');
+  const ext = (path.extname(clean) || '').slice(0, 12);
+  const stem = (ext ? clean.slice(0, -ext.length) : clean).slice(0, 120 - ext.length);
+  return (stem + ext) || 'audio';
 }
 
 function broadcast() {
