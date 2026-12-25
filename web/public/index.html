@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d12">
+<title>vocalsep — vocal e instrumental separados</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="13" width="4" height="6" rx="2"/>
+        <rect x="9" y="8" width="4" height="16" rx="2"/>
+        <rect x="16" y="3" width="4" height="26" rx="2"/>
+        <rect x="23" y="10" width="4" height="12" rx="2"/>
+      </svg>
+      <div class="brand-text">
+        <strong>vocalsep</strong>
+        <span>vocal e instrumental separados, em lote</span>
+      </div>
+    </div>
+    <div class="net">
+      <span class="pill" id="ip" title="IP de saída usado no próximo job">
+        <i class="dot"></i><span id="ipText">verificando IP…</span>
+      </span>
+      <label class="switch" title="Troca o endpoint WARP antes de cada arquivo">
+        <input id="rotate" type="checkbox" checked>
+        <span class="track"><span class="knob"></span></span>
+        <span class="sw-label">Trocar IP por arquivo</span>
+      </label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="dropzone" id="drop" aria-label="Enviar áudios">
+    <input type="file" id="picker" multiple accept="audio/*">
+    <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v2.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V15"/>
+    </svg>
+    <strong>Arraste seus áudios para cá</strong>
+    <p>ou clique para escolher · MP3, WAV, OGG, M4A, FLAC · até 100 MB e 10 min cada</p>
+    <div class="dz-formats"><span>vocal</span><span>música</span><span>baixo</span><span>bateria</span><span>guitarra</span></div>
+  </section>
+
+  <section id="batch" class="panel hidden">
+    <div class="panel-head">
+      <div class="panel-title"><h2>Fila de envio</h2><span class="count" id="batchCount"></span></div>
+      <button id="go" class="btn primary">Separar tudo</button>
+    </div>
+    <ul id="batchList" class="batch"></ul>
+  </section>
+
+  <div class="section-head">
+    <div class="panel-title"><h2>Resultados</h2><span class="count" id="jobCount"></span></div>
+    <div class="zipbar hidden" id="zipbar">
+      <button class="btn ghost small" id="zipVocais">ZIP de todos os vocais</button>
+      <button class="btn ghost small" id="zipMusicas">ZIP de todas as músicas</button>
+    </div>
+  </div>
+  <section id="jobs" class="jobs" aria-live="polite"></section>
+
+  <footer class="foot">
+    O processamento roda no vocalremover.org; este painel cuida da fila, da troca de IP e do mix.
+  </footer>
+</main>
+
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+
+<template id="jobTpl">
+  <article class="panel job">
+    <div class="job-head">
+      <div class="job-meta">
+        <h3 class="jname"></h3>
+        <div class="sub"><span class="chip jstatus"></span><span class="jmodel"></span></div>
+      </div>
+      <div class="job-actions"></div>
+    </div>
+    <div class="stems"></div>
+    <details class="logbox"><summary>Ver log</summary><pre class="jlog"></pre></details>
+  </article>
+</template>
+
+<script src="/app.js"></script>
+</body>
+</html>
