@@ -7,8 +7,9 @@ from curl_cffi import requests
 API = "https://api.vocalremover.org"
 UA_HEADERS = {"Origin": "https://vocalremover.org", "Referer": "https://vocalremover.org/"}
 IMP = "chrome131"
-WARP = str(Path.home() / ".local/bin/warp-cli")
-PROXY = os.environ.get("https_proxy") or "http://127.0.0.1:40000"
+WARP = os.environ.get("VR_WARP") or str(Path.home() / ".local/bin/warp-cli")
+# Proxy so quando existe (no Homedroid/Alpine nao ha WARP; curl_cffi fala direto).
+PROXY = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY") or os.environ.get("VR_PROXY") or ""
 
 
 def sess():
@@ -34,16 +35,25 @@ def egress_ip():
 
 
 def rotate_ip(retries=3, quiet=False):
-    """Novo endpoint WARP -> novo /64. Retorna IP novo."""
+    """Novo endpoint WARP -> novo /64. Sem warp-cli (ex.: Homedroid) mantem o IP atual."""
     old, _ = egress_ip()
     if not quiet:
         print(f"[ip] atual: {old}")
+    if not Path(WARP).is_file():
+        if not quiet:
+            print("[ip] rotacao indisponivel (warp-cli ausente); usando o IP atual")
+        return old
     for i in range(retries):
-        env = dict(os.environ, HOT_ROTATE="1")
-        subprocess.run([WARP, "--accept-tos", "registration", "new"], env=env,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
-        p = subprocess.run([WARP, "--accept-tos", "connect"], env=env,
-                           capture_output=True, text=True, timeout=180)
+        try:
+            env = dict(os.environ, HOT_ROTATE="1")
+            subprocess.run([WARP, "--accept-tos", "registration", "new"], env=env,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            p = subprocess.run([WARP, "--accept-tos", "connect"], env=env,
+                               capture_output=True, text=True, timeout=180)
+        except Exception as e:
+            if not quiet:
+                print(f"[ip] rotacao falhou: {e}")
+            return old
         new, warp = egress_ip()
         if new and new != old:
             if not quiet:
@@ -101,11 +111,15 @@ def wait_ready(s, base, job, timeout=600):
     try:
         import websocket
         host = re.sub(r"^https://", "", base)
+        kw = {}
+        if PROXY:
+            from urllib.parse import urlparse
+            u = urlparse(PROXY)
+            kw = {"http_proxy_host": u.hostname, "http_proxy_port": u.port or 80}
         ws = websocket.create_connection(
             f"wss://{host}/cable",
             header=[f"Origin: https://vocalremover.org", f"User-Agent: Mozilla/5.0"],
-            http_proxy_host="127.0.0.1", http_proxy_port=int(PROXY.rsplit(":", 1)[1]),
-            timeout=20, suppress_origin=True,
+            timeout=20, suppress_origin=True, **kw,
         )
         ws.settimeout(30)
         ws.send(json.dumps({"command": "subscribe", "identifier": ident}))

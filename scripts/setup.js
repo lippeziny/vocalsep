@@ -25,6 +25,11 @@ function ok(cmd, args) {
 
 function findPython() {
   const home = os.homedir();
+  // No Homedroid (Alpine/minirootfs) o Node vem sozinho; o Python precisa ser instalado.
+  if (fs.existsSync('/etc/alpine-release') && !ok('python3', ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'])) {
+    console.log('[vocalsep] Alpine detectado: instalando python3 + py3-pip via apk ...');
+    run('apk', ['add', '--no-cache', 'python3', 'py3-pip']);
+  }
   const cands = [
     process.env.PYTHON,
     'python3',
@@ -57,7 +62,12 @@ function main() {
       process.exit(1);
     }
     console.log(`[vocalsep] criando .venv com ${py} ...`);
-    const r = run(py, ['-m', 'venv', VENV]);
+    let r = run(py, ['-m', 'venv', VENV]);
+    if (r.status !== 0 && fs.existsSync('/etc/alpine-release')) {
+      console.log('[vocalsep] venv falhou no Alpine; instalando py3-pip e tentando de novo ...');
+      run('apk', ['add', '--no-cache', 'py3-pip']);
+      r = run(py, ['-m', 'venv', VENV]);
+    }
     if (r.status !== 0) {
       console.error('[vocalsep] falha ao criar o venv (no Debian: apt install python3-venv).');
       process.exit(1);
